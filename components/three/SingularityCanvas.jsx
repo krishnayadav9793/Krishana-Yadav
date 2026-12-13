@@ -22,22 +22,21 @@ function ReactorRig({
 }) {
   const reactorRootRef = useRef(null);
   const { camera, size } = useThree();
-  const baseZRef = useRef(7.2);
+  const baseZRef = useRef(8.5);
 
-  // Responsive camera framing so the entire reactor & halo stay unclipped on all viewports
+  // Responsive camera framing so the entire machine stays cleanly framed on all viewports
   useEffect(() => {
     const aspect = size.width / Math.max(size.height, 1);
-    const baseZ = aspect < 0.85 ? 10.2 : aspect < 1.05 ? 9.3 : 8.5;
-    baseZRef.current = baseZ;
+    baseZRef.current = aspect < 0.85 ? 10.1 : aspect < 1.05 ? 9.2 : 8.4;
   }, [size.width, size.height]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.getElapsedTime();
 
-    // Exponential decay for click-triggered energy pulse
+    // Smooth exponential damping for click-triggered pulse
     if (pulseSignalRef.current.strength > 0.001) {
-      pulseSignalRef.current.strength *= Math.exp(-dt * 2.6);
+      pulseSignalRef.current.strength *= Math.exp(-dt * 2.1);
     } else {
       pulseSignalRef.current.strength = 0;
     }
@@ -45,41 +44,40 @@ function ReactorRig({
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
 
-    // Smooth camera cursor tracking
-    const targetCamX = px * 0.72;
-    const targetCamY = py * 0.52;
-    const targetCamZ = baseZRef.current - (hoverRef.current ? 0.25 : 0) - pulseSignalRef.current.strength * 0.22;
+    // Restrained, cinematic camera parallax tracking
+    const targetCamX = px * 0.48;
+    const targetCamY = py * 0.35;
+    const targetCamZ = baseZRef.current - (hoverRef.current ? 0.16 : 0) - pulseSignalRef.current.strength * 0.14;
 
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 1 - Math.exp(-dt * 4.5));
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 1 - Math.exp(-dt * 4.5));
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 1 - Math.exp(-dt * 4.5));
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 1 - Math.exp(-dt * 3.6));
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 1 - Math.exp(-dt * 3.6));
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 1 - Math.exp(-dt * 3.6));
     camera.lookAt(0, 0, 0);
 
-    // Reactor root continuous rotation, gentle levitation & magnetic mouse influence
+    // Weighted mechanical reactor poise & gentle hover levitation
     if (reactorRootRef.current) {
       if (reducedMotion) {
-        reactorRootRef.current.rotation.y = px * 0.25;
-        reactorRootRef.current.rotation.x = -py * 0.18;
+        reactorRootRef.current.rotation.y = px * 0.18;
+        reactorRootRef.current.rotation.x = -py * 0.14;
         reactorRootRef.current.position.y = 0;
       } else {
         const pulse = pulseSignalRef.current.strength;
-        const targetRotX = -py * 0.34 + Math.sin(t * 0.45) * 0.08;
-        const targetRotZ = -px * 0.14 + Math.cos(t * 0.35) * 0.05;
+        const targetRotX = -py * 0.24 + Math.sin(t * 0.32) * 0.05;
+        const targetRotZ = -px * 0.1 + Math.cos(t * 0.26) * 0.035;
 
-        reactorRootRef.current.rotation.y += dt * (0.14 + pulse * 0.45);
+        reactorRootRef.current.rotation.y += dt * (0.075 + pulse * 0.22);
         reactorRootRef.current.rotation.x = THREE.MathUtils.lerp(
           reactorRootRef.current.rotation.x,
           targetRotX,
-          1 - Math.exp(-dt * 4)
+          1 - Math.exp(-dt * 3.4)
         );
         reactorRootRef.current.rotation.z = THREE.MathUtils.lerp(
           reactorRootRef.current.rotation.z,
           targetRotZ,
-          1 - Math.exp(-dt * 4)
+          1 - Math.exp(-dt * 3.4)
         );
 
-        // Subtle continuous floating levitation
-        reactorRootRef.current.position.y = Math.sin(t * 1.15) * 0.09;
+        reactorRootRef.current.position.y = Math.sin(t * 0.9) * 0.06;
       }
     }
   });
@@ -87,6 +85,7 @@ function ReactorRig({
   return (
     <>
       <SingularityEnvironment
+        tier={tier}
         isLight={isLight}
         hoverRef={hoverRef}
         pulseSignalRef={pulseSignalRef}
@@ -142,16 +141,15 @@ export default function SingularityCanvas({
   const hoverRef = useRef(false);
   const pulseSignalRef = useRef({ count: 0, strength: 0 });
 
-  const initialMaxDpr = tier === "high" ? 1.5 : tier === "medium" ? 1.3 : 1.1;
+  const initialMaxDpr = tier === "high" ? 1.8 : tier === "medium" ? 1.45 : 1.15;
   const [dpr, setDpr] = useState(initialMaxDpr);
   const [isVisible, setIsVisible] = useState(true);
 
-  // Sync dpr if tier changes
   useEffect(() => {
-    setDpr(tier === "high" ? 1.5 : tier === "medium" ? 1.3 : 1.1);
+    setDpr(tier === "high" ? 1.8 : tier === "medium" ? 1.45 : 1.15);
   }, [tier]);
 
-  // Pause WebGL render loop when off-screen or browser tab is hidden to save GPU/battery
+  // Pause render loop when off-screen or browser tab is hidden
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -193,7 +191,7 @@ export default function SingularityCanvas({
     onPulseTriggered?.();
   }, [onPulseTriggered]);
 
-  // Global mouse & touch tracking for smooth camera & crystal response without React re-renders
+  // Global mouse & touch tracking without causing React re-renders
   useEffect(() => {
     const updateFromClientXY = (clientX, clientY) => {
       const el = containerRef.current;
@@ -204,8 +202,8 @@ export default function SingularityCanvas({
       const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
       const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
 
-      pointerRef.current.x = THREE.MathUtils.clamp(nx, -1.35, 1.35);
-      pointerRef.current.y = THREE.MathUtils.clamp(ny, -1.35, 1.35);
+      pointerRef.current.x = THREE.MathUtils.clamp(nx, -1.25, 1.25);
+      pointerRef.current.y = THREE.MathUtils.clamp(ny, -1.25, 1.25);
     };
 
     const onPointerMove = (e) => {
@@ -239,23 +237,27 @@ export default function SingularityCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full touch-pan-y select-none [mask-image:radial-gradient(closest-side,black_82%,transparent_100%)] [-webkit-mask-image:radial-gradient(closest-side,black_82%,transparent_100%)]"
+      className="relative w-full h-full touch-pan-y select-none [mask-image:radial-gradient(closest-side,black_84%,transparent_100%)] [-webkit-mask-image:radial-gradient(closest-side,black_84%,transparent_100%)]"
       role="img"
       aria-label="Project Singularity interactive 3D energy reactor"
     >
       <Canvas
         frameloop={isVisible ? "always" : "never"}
+        shadows={tier !== "low"}
         dpr={[1, dpr]}
-        camera={{ position: [0, 0, 8.5], fov: 42, near: 0.1, far: 100 }}
+        camera={{ position: [0, 0, 8.4], fov: 40, near: 0.1, far: 100 }}
         gl={{
           alpha: true,
           antialias: tier !== "low",
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isLight ? 1.05 : 1.16,
+          toneMappingExposure: isLight ? 1.02 : 1.1,
         }}
         style={{ background: "transparent", width: "100%", height: "100%" }}
         onCreated={({ gl }) => {
+          gl.outputColorSpace = THREE.SRGBColorSpace;
+          gl.shadowMap.enabled = tier !== "low";
+          gl.shadowMap.type = THREE.PCFSoftShadowMap;
           gl.setClearColor(0x000000, 0);
         }}
         onPointerMissed={() => {
@@ -268,7 +270,7 @@ export default function SingularityCanvas({
           ms={250}
           iterations={6}
           onDecline={() => {
-            setDpr((prev) => Math.max(1, Number((prev - 0.2).toFixed(2))));
+            setDpr((prev) => Math.max(1, Number((prev - 0.25).toFixed(2))));
           }}
         />
 

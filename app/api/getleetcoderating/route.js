@@ -98,18 +98,15 @@ export async function GET(req) {
 
   try {
     const stats = await fetchLeetCodeStats(username);
-    return NextResponse.json(stats, { status: stats.success ? 200 : 502 });
+    return NextResponse.json(stats);
   } catch (error) {
-    return NextResponse.json(
-      {
-        success: false,
-        totalSolved: null,
-        rating: null,
-        maxRating: null,
-        error: `Failed to fetch LeetCode stats: ${error.message}`,
-      },
-      { status: 502 }
-    );
+    return NextResponse.json({
+      success: false,
+      totalSolved: null,
+      rating: null,
+      maxRating: null,
+      error: `Failed to fetch LeetCode stats: ${error.message}`,
+    });
   }
 }
 
@@ -126,17 +123,14 @@ export async function POST(req) {
 
   try {
     const stats = await fetchLeetCodeStats(username);
-    return NextResponse.json(stats, { status: stats.success ? 200 : 502 });
+    return NextResponse.json(stats);
   } catch (error) {
-    return NextResponse.json(
-      {
-        success: false,
-        totalSolved: null,
-        rating: null,
-        maxRating: null,
-        error: `Failed to fetch LeetCode stats: ${error.message}`,
-      },
-      { status: 502 }
-    );
+    return NextResponse.json({
+      success: false,
+      totalSolved: null,
+      rating: null,
+      maxRating: null,
+      error: `Failed to fetch LeetCode stats: ${error.message}`,
+    });
   }
 }

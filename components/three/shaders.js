@@ -1,7 +1,7 @@
 /**
  * Custom GLSL shaders for PROJECT SINGULARITY.
- * Engineered for physically evocative volumetric plasma, Fresnel containment fields,
- * click-triggered shockwaves, and GPU-accelerated orbital energy particles.
+ * Tuned for restrained, deep volumetric plasma containment, optical Fresnel depth,
+ * refined harmonic pulse wave, and fine GPU orbital dust.
  */
 
 const SIMPLEX_NOISE_GLSL = /* glsl */ `
@@ -99,15 +99,15 @@ export const ENERGY_CORE_VERTEX = /* glsl */ `
 
   void main() {
     vec3 p = position;
-    float t = uTime * (0.65 + uHover * 0.45);
+    float t = uTime * (0.38 + uHover * 0.25);
 
-    // Subtle organic magnetic compression & plasma turbulence
-    float angle = atan(p.z, p.x) + p.y * 2.2 - t * 1.4;
+    // Restrained magnetic surface undulation inside containment chamber
+    float angle = atan(p.z, p.x) + p.y * 1.8 - t * 0.9;
     vec3 swirlPos = vec3(cos(angle) * length(p.xz), p.y, sin(angle) * length(p.xz));
 
-    float n = snoise(swirlPos * 2.4 + vec3(0.0, -t * 0.9, t * 0.4));
-    float ripple = sin(p.y * 9.0 - uTime * 5.0) * 0.025 * uPulse;
-    float disp = n * (0.045 + uHover * 0.025 + uPulse * 0.09) + ripple;
+    float n = snoise(swirlPos * 2.2 + vec3(0.0, -t * 0.55, t * 0.25));
+    float ripple = sin(p.y * 8.0 - uTime * 3.8) * 0.012 * uPulse;
+    float disp = n * (0.022 + uHover * 0.012 + uPulse * 0.036) + ripple;
 
     vec3 displaced = position + normal * disp;
     vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
@@ -141,34 +141,38 @@ export const ENERGY_CORE_FRAGMENT = /* glsl */ `
     vec3 viewDir = normalize(vViewDir);
     vec3 normal = normalize(vNormal);
     float ndotv = clamp(dot(normal, viewDir), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndotv, 2.4);
+    float fresnel = pow(1.0 - ndotv, 2.8);
 
-    // Swirling vortex domain warping in 3D space
-    float t = uTime * (0.55 + uHover * 0.35 + uPulse * 0.8);
-    float twist = length(vPosition.xz) * 2.5 - t * 1.2;
+    // Slow, laminar magnetic vortex currents
+    float t = uTime * (0.35 + uHover * 0.22 + uPulse * 0.45);
+    float twist = length(vPosition.xz) * 2.1 - t * 0.85;
     mat2 rot = mat2(cos(twist), -sin(twist), sin(twist), cos(twist));
     vec3 warped = vPosition;
     warped.xz = rot * warped.xz;
 
-    float q = fbm(warped * 2.3 + vec3(0.0, -t * 0.7, t * 0.3));
-    float r = fbm(warped * 3.8 + vec3(q * 1.8, t * 0.6, -q * 1.4));
+    float q = fbm(warped * 2.4 + vec3(0.0, -t * 0.5, t * 0.22));
+    float r = fbm(warped * 4.0 + vec3(q * 1.6, t * 0.4, -q * 1.2));
     float plasma = clamp(0.5 + 0.5 * r, 0.0, 1.0);
 
-    // Filaments of high-temperature electric cyan cutting through violet plasma
-    float filament = smoothstep(0.58, 0.92, plasma + vDisplacement * 3.5);
-    float coreHeat = pow(ndotv, 1.8) * 0.55 + filament * 0.85;
+    // Deep obsidian-violet base with fine restrained cyan magnetic filaments
+    vec3 abyss = vec3(0.025, 0.035, 0.11);
+    float filament = smoothstep(0.62, 0.90, plasma + vDisplacement * 3.0);
+    float coreDensity = pow(ndotv, 2.2);
 
-    vec3 col = mix(uColorDeep, uColorViolet, smoothstep(0.18, 0.68, plasma));
-    col = mix(col, uColorCyan, filament);
+    vec3 col = mix(abyss, uColorDeep, smoothstep(0.15, 0.55, plasma));
+    col = mix(col, uColorViolet, smoothstep(0.45, 0.78, plasma) * 0.82);
+    col = mix(col, uColorCyan, filament * 0.88);
 
-    // Hot white-cyan plasma arcs & fresnel containment edge
-    vec3 hotWhite = vec3(0.86, 0.98, 1.0);
-    col += hotWhite * pow(filament, 2.6) * (0.65 + uHover * 0.55 + uPulse * 1.35);
-    col += mix(uColorViolet, uColorCyan, 0.65) * fresnel * (1.25 + uHover * 0.75 + uPulse * 1.4);
+    // Controlled luminous inner center & delicate edge containment glow
+    vec3 innerPinpoint = vec3(0.75, 0.94, 1.0);
+    col += innerPinpoint * pow(coreDensity, 3.4) * (0.52 + uHover * 0.35 + uPulse * 0.72);
+    col += innerPinpoint * pow(filament, 2.8) * (0.38 + uHover * 0.28 + uPulse * 0.65);
+    col += mix(uColorViolet, uColorCyan, 0.55) * fresnel * (0.65 + uHover * 0.42 + uPulse * 0.75);
 
-    // Brightness boost for HDR bloom without blowing out midtones
-    float intensity = 1.15 + uHover * 0.65 + uPulse * 1.65 + coreHeat * 0.45;
-    gl_FragColor = vec4(col * intensity, 0.96);
+    // Smooth edge transparency so plasma feels suspended in volume rather than a hard solid ball
+    float alpha = clamp(0.62 + coreDensity * 0.34 + filament * 0.22, 0.0, 0.94);
+    float gain = 0.92 + uHover * 0.32 + uPulse * 0.75;
+    gl_FragColor = vec4(col * gain, alpha);
   }
 `;
 
@@ -202,25 +206,23 @@ export const AURA_FRAGMENT = /* glsl */ `
     vec3 viewDir = normalize(vViewDir);
     float ndotv = abs(dot(normal, viewDir));
 
-    // Smooth volumetric falloff that fades cleanly to zero before silhouette edge
-    float coreGlow = pow(ndotv, 1.75) * 0.42;
-    float rim = pow(1.0 - ndotv, 2.2) * smoothstep(0.02, 0.48, ndotv);
-    float wave = 0.5 + 0.5 * sin(vLocalPos.y * 5.5 - uTime * 2.6 + vLocalPos.x * 3.0);
+    // Restrained soft volumetric scatter strictly inside the crystal dome
+    float scatter = pow(ndotv, 2.4) * 0.28;
+    float rim = pow(1.0 - ndotv, 3.0) * smoothstep(0.05, 0.55, ndotv) * 0.45;
+    float breath = 0.5 + 0.5 * sin(vLocalPos.y * 4.5 - uTime * 1.8);
 
-    vec3 col = mix(uColorViolet, uColorCyan, 0.48 + 0.34 * wave + uPulse * 0.25);
-    float alpha = (coreGlow + rim * 0.85) * (0.42 + uHover * 0.28 + uPulse * 0.55);
+    vec3 col = mix(uColorViolet, uColorCyan, 0.42 + 0.28 * breath + uPulse * 0.2);
+    float alpha = (scatter + rim) * (0.36 + uHover * 0.24 + uPulse * 0.42);
 
-    gl_FragColor = vec4(col * (1.25 + uHover * 0.5 + uPulse * 1.1), clamp(alpha, 0.0, 0.85));
+    gl_FragColor = vec4(col * (0.95 + uHover * 0.35 + uPulse * 0.65), clamp(alpha, 0.0, 0.55));
   }
 `;
 
 export const PULSE_WAVE_VERTEX = /* glsl */ `
-  varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
   void main() {
-    vUv = uv;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     vNormal = normalize(normalMatrix * normal);
     vViewDir = normalize(-mvPosition.xyz);
@@ -233,16 +235,16 @@ export const PULSE_WAVE_FRAGMENT = /* glsl */ `
   uniform vec3 uColorCyan;
   uniform vec3 uColorViolet;
 
-  varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
   void main() {
-    float fade = (1.0 - smoothstep(0.12, 0.9, uProgress)) * smoothstep(0.0, 0.08, uProgress);
-    float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 2.2);
-    vec3 col = mix(uColorCyan, uColorViolet, uProgress * 0.75);
-    float alpha = fade * (0.14 + fresnel * 0.55);
-    gl_FragColor = vec4(col * 1.85, clamp(alpha, 0.0, 0.72));
+    // Crisp, refined harmonic ring wave (no oversized glowing bubble)
+    float fade = (1.0 - smoothstep(0.18, 0.92, uProgress)) * smoothstep(0.0, 0.06, uProgress);
+    float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 1.4);
+    vec3 col = mix(uColorCyan, uColorViolet, uProgress * 0.65);
+    float alpha = fade * (0.35 + rim * 0.55);
+    gl_FragColor = vec4(col * 1.35, clamp(alpha, 0.0, 0.72));
   }
 `;
 
@@ -278,29 +280,27 @@ export const PARTICLE_VERTEX = /* glsl */ `
   }
 
   void main() {
-    float speedBoost = 1.0 + uHover * 0.35 + uPulse * 1.4;
+    float speedBoost = 1.0 + uHover * 0.18 + uPulse * 0.55;
     float angle = aAngle + uTime * aSpeed * speedBoost;
 
-    // Gentle helical breathing + radial pulse surge on core click
-    float r = aRadius + sin(uTime * 1.6 + aPhase) * 0.06 + uPulse * 0.34 * sin(aPhase * 2.0 + 1.0);
-    float verticalWave = sin(angle * 2.0 + aPhase + uTime * 0.9) * 0.14;
+    float r = aRadius + sin(uTime * 1.1 + aPhase) * 0.04 + uPulse * 0.18 * sin(aPhase * 2.0 + 1.0);
+    float verticalWave = sin(angle * 2.0 + aPhase + uTime * 0.65) * 0.09;
 
     vec3 orbitPos = vec3(cos(angle) * r, verticalWave, sin(angle) * r);
     orbitPos = rotateZ(aTiltZ) * rotateX(aTiltX) * orbitPos;
 
-    // Subtle magnetic displacement from cursor
-    orbitPos.x += uPointer.x * 0.11 * sin(aPhase);
-    orbitPos.y += uPointer.y * 0.11 * cos(aPhase);
+    orbitPos.x += uPointer.x * 0.06 * sin(aPhase);
+    orbitPos.y += uPointer.y * 0.06 * cos(aPhase);
 
     vec4 mvPosition = modelViewMatrix * vec4(orbitPos, 1.0);
     float dist = max(-mvPosition.z, 1.0);
 
-    float radialFade = 1.0 - smoothstep(2.45, 3.05, length(orbitPos));
-    float twinkle = 0.62 + 0.38 * sin(uTime * 3.2 + aPhase * 4.0);
+    float radialFade = 1.0 - smoothstep(2.15, 2.65, length(orbitPos));
+    float twinkle = 0.58 + 0.42 * sin(uTime * 2.2 + aPhase * 4.0);
     vColorMix = aColorMix;
-    vAlpha = radialFade * twinkle * (0.72 + uHover * 0.2 + uPulse * 0.35);
+    vAlpha = radialFade * twinkle * (0.58 + uHover * 0.18 + uPulse * 0.28);
 
-    gl_PointSize = aSize * uPixelRatio * (1.0 + uPulse * 0.35) * (76.0 / dist);
+    gl_PointSize = aSize * uPixelRatio * (1.0 + uPulse * 0.25) * (54.0 / dist);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -319,15 +319,15 @@ export const PARTICLE_FRAGMENT = /* glsl */ `
     float d = length(uv);
     if (d > 0.5) discard;
 
-    // Crisp micro-spark core + smooth soft halo
-    float core = smoothstep(0.18, 0.0, d);
-    float halo = exp(-d * 7.5);
-    float shape = core * 0.85 + halo * 0.6;
+    // Fine pinpoint energy spark (sharp center, restrained halo)
+    float core = smoothstep(0.16, 0.0, d);
+    float halo = exp(-d * 9.5);
+    float shape = core * 0.9 + halo * 0.42;
 
     vec3 col = mix(uColorCyan, uColorViolet, vColorMix);
-    col = mix(col, vec3(0.92, 0.99, 1.0), core * 0.6);
+    col = mix(col, vec3(0.92, 0.98, 1.0), core * 0.5);
 
-    float boost = mix(1.35, 1.0, uIsLight) + uPulse * 0.65;
-    gl_FragColor = vec4(col * boost, clamp(shape * vAlpha, 0.0, 1.0));
+    float boost = mix(1.15, 0.92, uIsLight) + uPulse * 0.45;
+    gl_FragColor = vec4(col * boost, clamp(shape * vAlpha, 0.0, 0.9));
   }
 `;

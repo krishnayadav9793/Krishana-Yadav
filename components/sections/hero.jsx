@@ -95,14 +95,20 @@ export default function HeroSection() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="min-h-[44px] flex items-center pt-1"
+              className="min-h-[3.5rem] flex items-start pt-1"
             >
-              <div className="flex items-center gap-2 font-mono text-sm sm:text-base md:text-lg text-slate-600 dark:text-neutral-400">
-                <span className="text-indigo-600 dark:text-indigo-400 font-semibold select-none">❯</span>
-                <span>I build solutions in</span>
-                <span className="text-indigo-600 dark:text-indigo-300 font-semibold border-r-2 border-indigo-500 dark:border-indigo-400 pr-1 animate-pulse">
-                  {displayText}
-                </span>
+              <div className="flex items-baseline gap-2 font-mono text-sm sm:text-base md:text-[17px] leading-relaxed text-slate-600 dark:text-neutral-400">
+                <span className="text-indigo-600 dark:text-indigo-400 font-semibold select-none shrink-0">❯</span>
+                <p className="m-0">
+                  <span className="whitespace-nowrap">I build solutions in </span>
+                  <span className="text-indigo-600 dark:text-indigo-300 font-semibold">
+                    {displayText}
+                    <span
+                      className="inline-block w-[2px] h-[1.05em] bg-indigo-500 dark:bg-indigo-400 align-middle ml-1 animate-pulse"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </p>
               </div>
             </motion.div>
           </div>

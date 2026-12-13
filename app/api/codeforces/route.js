@@ -54,16 +54,13 @@ export async function GET(req) {
       rank,
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        success: false,
-        solved: null,
-        currentRating: null,
-        maxRating: null,
-        rank: null,
-        error: `Failed to fetch Codeforces stats: ${error.message}`,
-      },
-      { status: 502 }
-    );
+    return NextResponse.json({
+      success: false,
+      solved: null,
+      currentRating: null,
+      maxRating: null,
+      rank: null,
+      error: `Failed to fetch Codeforces stats: ${error.message}`,
+    });
   }
 }

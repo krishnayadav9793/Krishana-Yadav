@@ -18,7 +18,8 @@ export default function EnergyParticles({
   const hoverSmooth = useRef(0);
   const pointerSmooth = useRef(new THREE.Vector2(0, 0));
 
-  const count = tier === "high" ? 480 : tier === "medium" ? 320 : 180;
+  // Restrained particle density to avoid visual clutter and preserve metallic silhouette
+  const count = tier === "high" ? 210 : tier === "medium" ? 140 : 85;
 
   const { geometry, material } = useMemo(() => {
     const geom = new THREE.BufferGeometry();
@@ -32,34 +33,33 @@ export default function EnergyParticles({
     const aPhase = new Float32Array(count);
     const aColorMix = new Float32Array(count);
 
-    // Deterministic orbital distribution across 3 major energy belts + ambient cloud
     const frac = (v) => v - Math.floor(v);
     for (let i = 0; i < count; i++) {
       const s = (i + 1) * 1.32471795724;
-      const band = i % 4;
+      const band = i % 3;
 
       if (band === 0) {
-        // Inner core energy halo
-        aRadius[i] = 1.05 + frac(s * 3.1) * 0.55;
-        aSpeed[i] = (0.45 + frac(s * 7.7) * 0.45) * (i % 2 === 0 ? 1 : -1);
-        aTiltX[i] = (frac(s * 11.3) - 0.5) * 2.2;
-        aTiltZ[i] = (frac(s * 13.7) - 0.5) * 2.2;
-      } else if (band === 1 || band === 2) {
-        // Helical orbital streams aligned with main reactor rings
-        aRadius[i] = 1.5 + frac(s * 5.3) * 0.95;
-        aSpeed[i] = (0.22 + frac(s * 9.1) * 0.34) * (band === 1 ? 1 : -1);
-        aTiltX[i] = band === 1 ? 0.45 + (frac(s * 4.1) - 0.5) * 0.28 : -0.78 + (frac(s * 4.1) - 0.5) * 0.28;
-        aTiltZ[i] = band === 1 ? 0.1 + (frac(s * 6.3) - 0.5) * 0.28 : -0.5 + (frac(s * 6.3) - 0.5) * 0.28;
+        // Close core micro-motes
+        aRadius[i] = 1.08 + frac(s * 3.1) * 0.4;
+        aSpeed[i] = (0.16 + frac(s * 7.7) * 0.18) * (i % 2 === 0 ? 1 : -1);
+        aTiltX[i] = (frac(s * 11.3) - 0.5) * 2.0;
+        aTiltZ[i] = (frac(s * 13.7) - 0.5) * 2.0;
+      } else if (band === 1) {
+        // Orbital trace along primary gimbal ring plane
+        aRadius[i] = 1.48 + frac(s * 5.3) * 0.78;
+        aSpeed[i] = 0.09 + frac(s * 9.1) * 0.14;
+        aTiltX[i] = 0.42 + (frac(s * 4.1) - 0.5) * 0.22;
+        aTiltZ[i] = 0.1 + (frac(s * 6.3) - 0.5) * 0.22;
       } else {
-        // Outer ambient quantum field kept neatly inside viewport bounds
-        aRadius[i] = 2.05 + frac(s * 8.9) * 0.82;
-        aSpeed[i] = (0.08 + frac(s * 3.7) * 0.16) * (i % 2 === 0 ? 1 : -1);
-        aTiltX[i] = (frac(s * 15.1) - 0.5) * Math.PI;
-        aTiltZ[i] = (frac(s * 17.9) - 0.5) * Math.PI;
+        // Orbital trace along inclined chrome gyro ring plane
+        aRadius[i] = 1.68 + frac(s * 8.9) * 0.72;
+        aSpeed[i] = -(0.08 + frac(s * 3.7) * 0.12);
+        aTiltX[i] = 1.02 + (frac(s * 15.1) - 0.5) * 0.24;
+        aTiltZ[i] = 0.58 + (frac(s * 17.9) - 0.5) * 0.24;
       }
 
       aAngle[i] = frac(s * 19.3) * Math.PI * 2;
-      aSize[i] = 0.8 + frac(s * 23.7) * 1.35;
+      aSize[i] = 0.55 + frac(s * 23.7) * 0.75;
       aPhase[i] = frac(s * 29.1) * Math.PI * 2;
       aColorMix[i] = frac(s * 31.3);
     }
@@ -107,10 +107,10 @@ export default function EnergyParticles({
     const t = reducedMotion ? 0 : state.clock.getElapsedTime();
 
     const targetHover = hoverRef.current ? 1 : 0;
-    hoverSmooth.current = THREE.MathUtils.lerp(hoverSmooth.current, targetHover, 1 - Math.exp(-dt * 6));
+    hoverSmooth.current = THREE.MathUtils.lerp(hoverSmooth.current, targetHover, 1 - Math.exp(-dt * 4.5));
 
-    pointerSmooth.current.x = THREE.MathUtils.lerp(pointerSmooth.current.x, pointerRef.current.x, 1 - Math.exp(-dt * 5));
-    pointerSmooth.current.y = THREE.MathUtils.lerp(pointerSmooth.current.y, pointerRef.current.y, 1 - Math.exp(-dt * 5));
+    pointerSmooth.current.x = THREE.MathUtils.lerp(pointerSmooth.current.x, pointerRef.current.x, 1 - Math.exp(-dt * 4));
+    pointerSmooth.current.y = THREE.MathUtils.lerp(pointerSmooth.current.y, pointerRef.current.y, 1 - Math.exp(-dt * 4));
 
     material.uniforms.uTime.value = t;
     material.uniforms.uPixelRatio.value = gl.getPixelRatio();

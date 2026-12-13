@@ -3,22 +3,24 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { createCrystalRoughnessMap } from "./pbrTextures";
 
 /**
- * Creates an asymmetric elongated faceted crystal shard geometry.
+ * Creates a faceted optical quartz/sapphire crystal prism with sharp flat faces
+ * and realistic chamfered crown & pavilion proportions.
  */
-function createCrystalShardGeometry() {
-  const geom = new THREE.OctahedronGeometry(0.11, 0);
-  const pos = geom.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    // Elongate top and taper bottom into an alien crystalline prism
-    const yScale = y > 0 ? 2.4 : 1.55;
-    const radialScale = y === 0 ? 0.88 : 1.0;
-    pos.setXYZ(i, x * radialScale, y * yScale, z * radialScale * 0.78);
-  }
+function createFacetedCrystalPrismGeometry() {
+  const pts = [
+    new THREE.Vector2(0.0, -0.17),
+    new THREE.Vector2(0.048, -0.09),
+    new THREE.Vector2(0.068, 0.02),
+    new THREE.Vector2(0.052, 0.12),
+    new THREE.Vector2(0.0, 0.21),
+  ];
+  const indexed = new THREE.LatheGeometry(pts, 6);
+  // Convert to non-indexed so each facet gets crisp flat-shaded normals for realistic highlights
+  const geom = indexed.toNonIndexed();
+  indexed.dispose();
   geom.computeVertexNormals();
   return geom;
 }
@@ -30,48 +32,58 @@ export default function CrystalFragments({
   pulseSignalRef,
 }) {
   const meshRef = useRef(null);
-  const count = tier === "low" ? 18 : 34;
+  // Restrained count so shards frame the machine cleanly without visual clutter
+  const count = tier === "low" ? 10 : 16;
+
+  const roughnessMap = useMemo(() => createCrystalRoughnessMap(), []);
 
   const { geometry, material } = useMemo(() => {
-    const geom = createCrystalShardGeometry();
+    const geom = createFacetedCrystalPrismGeometry();
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#e0f2fe"),
-      emissive: new THREE.Color("#4c1d95"),
-      emissiveIntensity: 0.45,
-      metalness: 0.35,
-      roughness: 0.08,
+      color: new THREE.Color("#e2e8f0"),
+      emissive: new THREE.Color("#0f172a"),
+      emissiveIntensity: 0.12,
+      metalness: 0.08,
+      roughness: 0.9,
+      roughnessMap,
+      ior: 1.72,
+      reflectivity: 0.95,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      iridescence: 0.9,
-      iridescenceIOR: 1.5,
+      clearcoatRoughness: 0.04,
+      iridescence: 0.28,
+      iridescenceIOR: 1.4,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.78,
       flatShading: true,
-      envMapIntensity: 2.1,
+      envMapIntensity: 2.35,
     });
     return { geometry: geom, material: mat };
-  }, []);
+  }, [roughnessMap]);
 
-  // Deterministic pseudo-random orbital parameters for each crystal shard
   const shards = useMemo(() => {
     const items = [];
     for (let i = 0; i < count; i++) {
       const seed = (i + 1) * 1.61803398875;
       const frac = (v) => v - Math.floor(v);
-      const radius = 1.62 + frac(seed * 3.17) * 1.05;
-      const theta = (i / count) * Math.PI * 2 + frac(seed * 7.13) * 0.45;
-      const phi = (frac(seed * 11.41) - 0.5) * 1.6;
-      const speed = (0.12 + frac(seed * 5.23) * 0.22) * (i % 2 === 0 ? 1 : -1);
-      const scale = 0.65 + frac(seed * 9.71) * 0.95;
-      const bobAmp = 0.06 + frac(seed * 4.37) * 0.1;
-      const bobFreq = 0.9 + frac(seed * 2.83) * 1.2;
+      const radius = 1.98 + frac(seed * 3.17) * 0.62;
+      const theta = (i / count) * Math.PI * 2 + frac(seed * 7.13) * 0.35;
+      const phi = (frac(seed * 11.41) - 0.5) * 1.35;
+      const speed = (0.045 + frac(seed * 5.23) * 0.065) * (i % 2 === 0 ? 1 : -1);
+      const scale = 0.72 + frac(seed * 9.71) * 0.65;
+      const bobAmp = 0.035 + frac(seed * 4.37) * 0.045;
+      const bobFreq = 0.6 + frac(seed * 2.83) * 0.65;
       const spin = {
-        x: (frac(seed * 6.1) - 0.5) * 1.4,
-        y: (frac(seed * 8.3) - 0.5) * 1.6,
-        z: (frac(seed * 3.9) - 0.5) * 1.2,
+        x: (frac(seed * 6.1) - 0.5) * 0.35,
+        y: (frac(seed * 8.3) - 0.5) * 0.42,
+        z: (frac(seed * 3.9) - 0.5) * 0.3,
       };
-      const cursorWeight = 0.14 + frac(seed * 13.7) * 0.24;
-      const color = i % 3 === 0 ? new THREE.Color("#00E5FF") : i % 3 === 1 ? new THREE.Color("#a78bfa") : new THREE.Color("#e0f2fe");
+      const cursorWeight = 0.08 + frac(seed * 13.7) * 0.14;
+      const color =
+        i % 3 === 0
+          ? new THREE.Color("#bae6fd")
+          : i % 3 === 1
+          ? new THREE.Color("#ddd6fe")
+          : new THREE.Color("#e2e8f0");
 
       items.push({
         radius,
@@ -108,8 +120,9 @@ export default function CrystalFragments({
     return () => {
       geometry.dispose();
       material.dispose();
+      roughnessMap.dispose();
     };
-  }, [geometry, material]);
+  }, [geometry, material, roughnessMap]);
 
   useFrame((state, delta) => {
     const mesh = meshRef.current;
@@ -120,25 +133,24 @@ export default function CrystalFragments({
     const pulse = pulseSignalRef.current.strength;
 
     const targetPtr = pointerRef.current;
-    pointerSmooth.current.x = THREE.MathUtils.lerp(pointerSmooth.current.x, targetPtr.x, 1 - Math.exp(-dt * 5));
-    pointerSmooth.current.y = THREE.MathUtils.lerp(pointerSmooth.current.y, targetPtr.y, 1 - Math.exp(-dt * 5));
+    pointerSmooth.current.x = THREE.MathUtils.lerp(pointerSmooth.current.x, targetPtr.x, 1 - Math.exp(-dt * 4));
+    pointerSmooth.current.y = THREE.MathUtils.lerp(pointerSmooth.current.y, targetPtr.y, 1 - Math.exp(-dt * 4));
 
-    material.emissiveIntensity = 0.42 + pulse * 0.85;
+    material.emissiveIntensity = 0.1 + pulse * 0.24;
 
     for (let i = 0; i < count; i++) {
       const s = shards[i];
       const angle = reducedMotion ? s.theta : s.theta + t * s.speed;
-      const r = s.radius + pulse * 0.38 * (0.6 + s.cursorWeight);
+      const r = s.radius + pulse * 0.14 * (0.6 + s.cursorWeight);
       const yBob = reducedMotion ? 0 : Math.sin(t * s.bobFreq + s.phase) * s.bobAmp;
 
-      // Spherical-to-Cartesian orbital position + subtle cursor parallax drift
       const cosPhi = Math.cos(s.phi);
       const baseX = Math.cos(angle) * cosPhi * r;
-      const baseY = Math.sin(s.phi) * r * 0.85 + yBob;
+      const baseY = Math.sin(s.phi) * r * 0.82 + yBob;
       const baseZ = Math.sin(angle) * cosPhi * r;
 
-      const cursorOffsetX = pointerSmooth.current.x * s.cursorWeight * 0.9;
-      const cursorOffsetY = pointerSmooth.current.y * s.cursorWeight * 0.9;
+      const cursorOffsetX = pointerSmooth.current.x * s.cursorWeight * 0.65;
+      const cursorOffsetY = pointerSmooth.current.y * s.cursorWeight * 0.65;
 
       dummy.position.set(baseX + cursorOffsetX, baseY + cursorOffsetY, baseZ);
 
@@ -146,14 +158,13 @@ export default function CrystalFragments({
         dummy.rotation.set(s.phase, s.theta, s.phi);
       } else {
         dummy.rotation.set(
-          s.phase + t * s.spin.x + pointerSmooth.current.y * 0.45,
-          s.theta + t * s.spin.y + pointerSmooth.current.x * 0.45,
+          s.phase + t * s.spin.x + pointerSmooth.current.y * 0.22,
+          s.theta + t * s.spin.y + pointerSmooth.current.x * 0.22,
           s.phi + t * s.spin.z
         );
       }
 
-      const scalePulse = s.scale * (1 + pulse * 0.16);
-      dummy.scale.setScalar(scalePulse);
+      dummy.scale.setScalar(s.scale * (1 + pulse * 0.06));
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
