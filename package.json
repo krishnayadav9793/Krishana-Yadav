@@ -9,6 +9,9 @@
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.8",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
     "@tabler/icons-react": "^3.36.1",
     "@tsparticles/engine": "^3.9.1",
     "@tsparticles/react": "^3.0.0",
@@ -22,6 +25,7 @@
     "motion": "^12.24.12",
     "next": "^16.1.0",
     "nodemailer": "^7.0.12",
+    "postprocessing": "^6.39.6",
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "react-theme-switch-animation": "^1.0.0",

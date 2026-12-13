@@ -181,46 +181,15 @@ export default function HeroSection() {
 
         </div>
 
-        {/* Right Column: Three.js Interactive Visual Centerpiece */}
+        {/* Right Column: PROJECT SINGULARITY Interactive 3D Reactor */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
+          transition={{ duration: 0.85, delay: 0.2 }}
           className="lg:col-span-5 flex justify-center items-center w-full"
         >
-          <div className="relative w-full max-w-[500px] rounded-3xl bg-white dark:bg-[#090a12]/80 border border-slate-200/80 dark:border-white/[0.08] p-3 sm:p-5 shadow-[0_20px_48px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.02)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-xl overflow-hidden group">
-            
-            {/* Top Frame Status Bar */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200/80 dark:border-white/[0.06] mb-2 font-mono text-[11px] text-slate-500 dark:text-neutral-400">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500/70 inline-block" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500/70 inline-block" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70 inline-block" />
-                <span className="ml-2 text-slate-700 dark:text-neutral-300 font-semibold tracking-wide">SYSTEM_NETWORK.3D</span>
-              </div>
-              <span className="text-indigo-600 dark:text-indigo-400 text-[10px]">WebGL 2.0</span>
-            </div>
-
-            {/* Interactive Three.js Scene */}
+          <div className="relative w-full max-w-[560px] flex items-center justify-center">
             <ThreeScene />
-
-            {/* Bottom System Identity Strip */}
-            <div className="flex items-center justify-between px-3 py-2.5 mt-2 border-t border-slate-200/80 dark:border-white/[0.06] font-mono text-[10px] text-slate-500 dark:text-neutral-400">
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-400 dark:text-neutral-500">ID:</span>
-                <span className="text-slate-800 dark:text-white font-medium">KRISHANA YADAV</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-400 dark:text-neutral-500">STATUS:</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">READY</span>
-              </div>
-            </div>
-
-            {/* Corner Decorative Crosshairs */}
-            <div className="absolute top-2 left-2 text-slate-300 dark:text-neutral-700 text-[10px] font-mono select-none">+</div>
-            <div className="absolute top-2 right-2 text-slate-300 dark:text-neutral-700 text-[10px] font-mono select-none">+</div>
-            <div className="absolute bottom-2 left-2 text-slate-300 dark:text-neutral-700 text-[10px] font-mono select-none">+</div>
-            <div className="absolute bottom-2 right-2 text-slate-300 dark:text-neutral-700 text-[10px] font-mono select-none">+</div>
           </div>
         </motion.div>
 
