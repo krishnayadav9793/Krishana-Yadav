@@ -3,8 +3,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { motion, useInView } from "motion/react";
 import { getLeetCode } from "@/lib/leetCode";
-import { getCodeForces, getCodeforcesInfo } from "@/lib/codeforce";
-import { ExternalLink, Github, Trophy, Smartphone, ArrowUpRight, Radio, Activity, Code2 } from "lucide-react";
+import { getCodeforcesStats } from "@/lib/codeforce";
+import { ExternalLink, Github, Trophy, Smartphone, ArrowUpRight, Radio, Activity, Code2, RotateCw } from "lucide-react";
 import SectionHeader from "@/components/ui/section-header";
 
 const projects = [
@@ -44,47 +44,74 @@ const projects = [
   }
 ];
 
-function AnimatedNumber({ value, prefix = "" }) {
+function AnimatedNumber({ value, loading = false, prefix = "", fallbackLabel = "—" }) {
   const [displayValue, setDisplayValue] = useState(0);
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-10px" });
+  const numericTarget = typeof value === "number" && Number.isFinite(value) ? value : null;
 
   useEffect(() => {
-    if (!isInView || !value) return;
+    if (!isInView || numericTarget === null) return;
 
-    const end = parseInt(value, 10);
-    if (isNaN(end) || end === 0) {
-      setDisplayValue(value);
-      return;
-    }
+    let frameId;
+    const duration = 900;
+    const startTime = performance.now();
 
-    const duration = 1200;
-    let start = 0;
-    const increment = Math.max(Math.floor(end / 40), 1);
-    const stepTime = Math.max(Math.floor(duration / (end / increment)), 16);
-
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= end) {
-        setDisplayValue(end);
-        clearInterval(timer);
-      } else {
-        setDisplayValue(start);
+    const step = (now) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(Math.round(numericTarget * eased));
+      if (progress < 1) {
+        frameId = requestAnimationFrame(step);
       }
-    }, stepTime);
+    };
 
-    return () => clearInterval(timer);
-  }, [isInView, value]);
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [isInView, numericTarget]);
+
+  if (loading) {
+    return (
+      <span
+        ref={ref}
+        className="inline-block h-[1em] w-16 rounded-md bg-slate-200 dark:bg-white/10 animate-pulse align-middle"
+        aria-label="Loading"
+      />
+    );
+  }
+
+  if (numericTarget === null) {
+    return (
+      <span ref={ref} className="font-mono font-medium text-slate-400 dark:text-neutral-500 text-base sm:text-lg">
+        {fallbackLabel}
+      </span>
+    );
+  }
 
   return (
-    <span ref={ref} className="font-display font-bold text-slate-900 dark:text-white tracking-tight">
-      {prefix}{displayValue}
+    <span ref={ref} className="font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
+      {prefix}
+      {displayValue}
     </span>
   );
 }
 
-function ProfileTelemetryCard({ title, icon: Icon, solved, current, currentLabel = "Rating", max, maxLabel = "Max Rating", accentColor, link }) {
+function ProfileTelemetryCard({
+  title,
+  icon: Icon,
+  status,
+  solved,
+  current,
+  currentLabel = "Rating",
+  max,
+  maxLabel = "Max Rating",
+  accentColor,
+  link,
+  onRetry,
+}) {
   const cardRef = useRef(null);
+  const isLoading = status === "loading";
+  const isUnavailable = status === "unavailable";
 
   const handleMouseMove = (e) => {
     if (!cardRef.current) return;
@@ -94,21 +121,23 @@ function ProfileTelemetryCard({ title, icon: Icon, solved, current, currentLabel
   };
 
   return (
-    <a
-      href={link}
-      target="_blank"
-      rel="noopener noreferrer"
+    <div
       ref={cardRef}
       onMouseMove={handleMouseMove}
-      className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#0a0b12]/80 border border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 transition-all duration-300 overflow-hidden cursor-pointer shadow-[0_10px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.5)] glow-spotlight"
+      className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#0a0b12]/80 border border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 transition-all duration-300 overflow-hidden shadow-[0_10px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.5)] glow-spotlight"
       style={{ "--glow-color": "rgba(99,102,241,0.06)" }}
     >
       {/* Background Accent Gradient */}
       <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-15 pointer-events-none ${accentColor}`} />
 
       {/* Header */}
-      <div className="flex items-center justify-between z-10">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2 z-10">
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 focus:outline-none"
+        >
           <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-800 dark:text-white group-hover:scale-105 transition-transform">
             <Icon size={18} className="text-slate-800 dark:text-white" />
           </div>
@@ -117,14 +146,33 @@ function ProfileTelemetryCard({ title, icon: Icon, solved, current, currentLabel
               <span>{title}</span>
               <ArrowUpRight size={13} className="text-slate-400 dark:text-neutral-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
             </h4>
-            <span className="font-mono text-[10px] text-slate-500 dark:text-neutral-400">TELEMETRY SYNCED</span>
+            <span className="font-mono text-[10px] text-slate-500 dark:text-neutral-400">
+              {isLoading ? "SYNCING TELEMETRY..." : isUnavailable ? "NO API RESPONSE" : "TELEMETRY SYNCED"}
+            </span>
           </div>
-        </div>
+        </a>
 
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-[9px] uppercase tracking-wider font-semibold">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-ping" />
-          <span>Live</span>
-        </div>
+        {isLoading ? (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-mono text-[9px] uppercase tracking-wider font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-pulse" />
+            <span>Syncing</span>
+          </div>
+        ) : isUnavailable ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-600 dark:text-amber-400 font-mono text-[9px] uppercase tracking-wider font-semibold transition-colors cursor-pointer"
+            title="Retry fetching live stats"
+          >
+            <RotateCw size={10} />
+            <span>Retry</span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-[9px] uppercase tracking-wider font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-ping" />
+            <span>Live</span>
+          </div>
+        )}
       </div>
 
       {/* Middle metric */}
@@ -132,83 +180,97 @@ function ProfileTelemetryCard({ title, icon: Icon, solved, current, currentLabel
         <span className="font-mono text-[10px] uppercase text-slate-500 dark:text-neutral-400 tracking-widest block">
           Solved Questions
         </span>
-        <div className="text-3xl sm:text-4xl mt-1 flex items-baseline gap-1">
-          <AnimatedNumber value={solved} />
-          <span className="text-xs font-mono text-slate-500 dark:text-neutral-400">/ total</span>
+        <div className="text-3xl sm:text-4xl mt-1 flex items-baseline gap-1.5 min-h-[2.5rem]">
+          <AnimatedNumber value={solved} loading={isLoading} fallbackLabel="Unavailable" />
+          {typeof solved === "number" && (
+            <span className="text-xs font-mono text-slate-500 dark:text-neutral-400">/ total</span>
+          )}
         </div>
       </div>
 
       {/* Bottom Ratings row */}
       <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-200/80 dark:border-white/[0.06] z-10">
         <div>
-          <span className="text-[10px] font-mono text-slate-500 dark:text-neutral-400 uppercase tracking-wider block">{currentLabel}</span>
-          <div className="text-lg sm:text-xl font-bold font-display mt-0.5">
-            <AnimatedNumber value={current} />
+          <span className="text-[10px] font-mono text-slate-500 dark:text-neutral-400 uppercase tracking-wider block">
+            {currentLabel}
+          </span>
+          <div className="text-lg sm:text-xl font-bold font-display mt-0.5 min-h-[1.75rem]">
+            <AnimatedNumber value={current} loading={isLoading} fallbackLabel="—" />
           </div>
         </div>
         <div>
-          <span className="text-[10px] font-mono text-slate-500 dark:text-neutral-400 uppercase tracking-wider block">{maxLabel}</span>
-          <div className="text-lg sm:text-xl font-bold font-display mt-0.5">
-            <AnimatedNumber value={max} />
+          <span className="text-[10px] font-mono text-slate-500 dark:text-neutral-400 uppercase tracking-wider block">
+            {maxLabel}
+          </span>
+          <div className="text-lg sm:text-xl font-bold font-display mt-0.5 min-h-[1.75rem]">
+            <AnimatedNumber value={max} loading={isLoading} fallbackLabel="—" />
           </div>
         </div>
       </div>
-    </a>
+    </div>
   );
 }
 
 export default function WorkSection() {
-  const [leetcodeData, setLeetcodeData] = useState({ solved: "0", currentRating: "0", maxRating: "0" });
-  const [cfData, setCfData] = useState({ solved: "0", currentRating: "0", maxRating: "0" });
+  const [leetcodeData, setLeetcodeData] = useState({
+    status: "loading",
+    solved: null,
+    currentRating: null,
+    maxRating: null,
+  });
+  const [cfData, setCfData] = useState({
+    status: "loading",
+    solved: null,
+    currentRating: null,
+    maxRating: null,
+    rank: null,
+  });
+
+  const loadLeetCode = async () => {
+    setLeetcodeData((prev) => ({ ...prev, status: "loading" }));
+    const lc = await getLeetCode();
+    if (lc?.success) {
+      setLeetcodeData({
+        status: "ready",
+        solved: lc.totalSolved,
+        currentRating: lc.rating,
+        maxRating: lc.maxRating,
+      });
+    } else {
+      setLeetcodeData({
+        status: "unavailable",
+        solved: null,
+        currentRating: null,
+        maxRating: null,
+      });
+    }
+  };
+
+  const loadCodeforces = async () => {
+    setCfData((prev) => ({ ...prev, status: "loading" }));
+    const cf = await getCodeforcesStats();
+    if (cf?.success) {
+      setCfData({
+        status: "ready",
+        solved: cf.solved,
+        currentRating: cf.currentRating,
+        maxRating: cf.maxRating,
+        rank: cf.rank,
+      });
+    } else {
+      setCfData({
+        status: "unavailable",
+        solved: null,
+        currentRating: null,
+        maxRating: null,
+        rank: null,
+      });
+    }
+  };
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const lc = await getLeetCode();
-        let solvedLc = "500+";
-        if (lc && lc.totalSolved) solvedLc = lc.totalSolved.toString();
-
-        let currentRating = "1600+";
-        let maxRating = "1700+";
-        try {
-          const resRating = await fetch("/api/getleetcoderating", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: "_krishna__yadav_" })
-          });
-          const ratingData = await resRating.json();
-          if (ratingData?.rating) currentRating = ratingData.rating.toString();
-          if (ratingData?.maxRating) maxRating = ratingData.maxRating.toString();
-        } catch (err) {
-          console.error("Local LeetCode fetch error:", err);
-        }
-
-        setLeetcodeData({ solved: solvedLc, currentRating, maxRating });
-      } catch (err) {
-        console.error("LeetCode data error:", err);
-      }
-
-      try {
-        const cfStatus = await getCodeForces();
-        let solvedCfCount = "400+";
-        if (cfStatus?.result) {
-          solvedCfCount = cfStatus.result.filter((s) => s.verdict === "OK").length.toString();
-        }
-
-        const cfInfo = await getCodeforcesInfo();
-        let currentCfRating = "1100+";
-        let maxCfRating = "1200+";
-        if (cfInfo?.result?.[0]) {
-          currentCfRating = cfInfo.result[0].rating?.toString() || "1100+";
-          maxCfRating = cfInfo.result[0].maxRating?.toString() || "1200+";
-        }
-
-        setCfData({ solved: solvedCfCount, currentRating: currentCfRating, maxRating: maxCfRating });
-      } catch (err) {
-        console.error("Codeforces data error:", err);
-      }
-    }
-    loadData();
+    loadLeetCode();
+    loadCodeforces();
   }, []);
 
   const featuredProject = projects.find((p) => p.featured) || projects[0];
@@ -232,24 +294,28 @@ export default function WorkSection() {
           <ProfileTelemetryCard
             title="LeetCode"
             icon={Code2}
+            status={leetcodeData.status}
             accentColor="bg-amber-500"
-            solved={leetcodeData.solved !== "0" ? leetcodeData.solved : "720"}
-            current={leetcodeData.currentRating !== "0" ? leetcodeData.currentRating : "1824"}
+            solved={leetcodeData.solved}
+            current={leetcodeData.currentRating}
             currentLabel="Contest Rating"
-            max={leetcodeData.maxRating !== "0" ? leetcodeData.maxRating : "1940"}
+            max={leetcodeData.maxRating}
             maxLabel="Top Rating"
             link="https://leetcode.com/u/_krishna__yadav_/"
+            onRetry={loadLeetCode}
           />
           <ProfileTelemetryCard
             title="Codeforces"
             icon={Trophy}
+            status={cfData.status}
             accentColor="bg-cyan-500"
-            solved={cfData.solved !== "0" ? cfData.solved : "450"}
-            current={cfData.currentRating !== "0" ? cfData.currentRating : "1512"}
-            currentLabel="Pupil Rating"
-            max={cfData.maxRating !== "0" ? cfData.maxRating : "1612"}
+            solved={cfData.solved}
+            current={cfData.currentRating}
+            currentLabel={cfData.rank ? `${cfData.rank.charAt(0).toUpperCase()}${cfData.rank.slice(1)} Rating` : "Current Rating"}
+            max={cfData.maxRating}
             maxLabel="Max Rating"
             link="https://codeforces.com/profile/krishna_yadav_"
+            onRetry={loadCodeforces}
           />
         </div>
 
